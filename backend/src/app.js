@@ -8,12 +8,27 @@ const foodPartnerRoutes = require('./routes/food-partner.routes');
 const cors = require('cors');
 
 const app = express();
-// Allow frontend origins (add more if you run vite on different ports)
-const allowedOrigins = [process.env.FRONTEND_URL || 'http://localhost:5173', 'http://localhost:5176'];
+
+const configuredFrontendUrl = process.env.FRONTEND_URL;
+const allowedOrigins = [
+    configuredFrontendUrl,
+    'http://localhost:5173',
+    'http://localhost:5174',
+    'http://localhost:5176',
+    'http://127.0.0.1:5173',
+    'http://127.0.0.1:5174',
+    'http://127.0.0.1:5176'
+].filter(Boolean);
+
 app.use(cors({
     origin: function(origin, callback){
-        if(!origin) return callback(null, true); // allow non-browser requests like curl/postman
-        if(allowedOrigins.indexOf(origin) !== -1) return callback(null, true);
+        if (!origin) return callback(null, true); // allow non-browser requests
+
+        const isLocalFrontend = /^https?:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin);
+        if (allowedOrigins.includes(origin) || isLocalFrontend) {
+            return callback(null, true);
+        }
+
         return callback(new Error('CORS policy: Origin not allowed'));
     },
     credentials: true

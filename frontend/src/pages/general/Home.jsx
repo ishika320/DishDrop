@@ -98,7 +98,9 @@ const Home = () => {
                     src: fi.video || fi.src,
                     fallback: '/videos/food1.mp4',
                     description: fi.description || '',
-                    store: '/create-food',
+                    foodPartner: fi.foodPartner,
+                    foodPartnerName: fi.name || '',
+                    store: fi.foodPartner ? `/food-partner/${fi.foodPartner}` : '/create-food',
                     likeCount: fi.likeCount || 0,
                     liked: false,
                     saved: false
@@ -216,7 +218,7 @@ const Home = () => {
                                 <div className="creator">@{item.foodPartnerName || (item.store || 'creator')}</div>
                                 <div className="caption-text">{item.description}</div>
                                 <div className="caption-actions">
-                                    <Link className="visit-btn" to={"/food-partner/" + (item.foodPartner || item.store)}>
+                                    <Link className="visit-btn" to={item.foodPartner ? `/food-partner/${item.foodPartner}` : item.store}>
                                         Visit store
                                     </Link>
                                 </div>

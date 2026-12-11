@@ -3,23 +3,33 @@ import "./profile.css";
 import { useParams } from "react-router-dom";
 import axios from "axios";
 
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+
 const Profile = () => {
 
   const { id } = useParams();
   const [profile, setProfile] = React.useState(null);
-  const [ videos, setVideos] = React.useState([]);
+  const [videos, setVideos] = React.useState([]);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState("");
 
   React.useEffect(() => {
     if (!id) return;
+
+    setLoading(true);
+    setError("");
+
     axios
-      .get(`http://localhost:3000/api/food-partner/${id}`, { withCredentials: true })
+      .get(`${API_URL}/api/food-partner/${id}`, { withCredentials: true })
       .then((response) => {
         setProfile(response.data.foodPartner);
         setVideos(response.data.foodPartner.foodItems || []);
       })
       .catch((err) => {
         console.error('Failed to fetch profile:', err);
-      });
+        setError(err?.response?.data?.message || 'Unable to load this store');
+      })
+      .finally(() => setLoading(false));
   }, [id]);
 
   return (
@@ -29,13 +39,18 @@ const Profile = () => {
           <div className="profile-header">
             <div className="profile-avatar" aria-hidden>{profile?.name?.slice(0,1) || 'P'}</div>
             <div className="profile-info">
-              <h2 className="profile-business">{profile?.name || 'Business name'}</h2>
-              <p className="profile-address">{profile?.address || 'Address'}</p>
+              <h2 className="profile-business">
+                {loading ? 'Loading store…' : (profile?.name || 'Store unavailable')}
+              </h2>
+              <p className="profile-address">
+                {loading ? '' : (profile?.address || '')}
+              </p>
+              {error && <p className="profile-address">{error}</p>}
               {profile && (
                 <div className="profile-contact">
-                  <div>{profile.contactName && `Contact: ${profile.contactName}`}</div>
-                  <div>{profile.phone && `Phone: ${profile.phone}`}</div>
-                  <div>{profile.email && `Email: ${profile.email}`}</div>
+                  {profile.contactName && <div>Contact: {profile.contactName}</div>}
+                  {profile.phone && <div>Phone: {profile.phone}</div>}
+                  {profile.email && <div>Email: {profile.email}</div>}
                 </div>
               )}
             </div>
@@ -69,7 +84,7 @@ const Profile = () => {
                 </div>
               </div>
             ))}
-            {videos.length === 0 && <div style={{padding:20,color:'#374151'}}>No listings yet.</div>}
+            {!loading && !error && videos.length === 0 && <div style={{padding:20,color:'#374151'}}>No listings yet.</div>}
           </div>
         </section>
       </div>

@@ -3,7 +3,9 @@ const mongoose = require('mongoose');
 
 
 function connectDB(){
-    mongoose.connect("mongodb://localhost:27017/food-view")
+    const mongoUri = process.env.MONGODB_URI || "mongodb://localhost:27017/food-view";
+
+    mongoose.connect(mongoUri)
     .then(() =>{
         console.log("MongoDb connected");
     })

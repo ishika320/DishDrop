@@ -3,18 +3,25 @@ import axios from 'axios';
 import { useNavigate, Link } from 'react-router-dom';
 import './auth-forms.css'
 
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+
 const UserRegister = () => {
 
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const fullName = e.target.fullName.value;
-    const email = e.target.email.value;
+    const fullName = e.target.fullName.value.trim();
+    const email = e.target.email.value.trim();
     const password = e.target.password.value;
 
+    if (!fullName || !email || !password) {
+      alert('Please fill in all fields');
+      return;
+    }
+
     try {
-      const response = await axios.post('http://localhost:3000/api/auth/user/register', {
+      const response = await axios.post(`${API_URL}/api/auth/user/register`, {
         fullName,
         email,
         password,
@@ -25,8 +32,12 @@ const UserRegister = () => {
       console.log(response.data);
       navigate('/home');
     } catch (err) {
-      console.error('Registration failed', err.response || err);
-      alert(err?.response?.data?.message || 'Registration failed');
+      console.error('Registration failed', err);
+      const message = err?.response?.data?.message
+        || (err?.code === 'ERR_NETWORK'
+          ? 'Cannot reach the server. Make sure the backend is running on port 3000.'
+          : 'Registration failed');
+      alert(message);
     }
   };
   return (
@@ -46,15 +57,15 @@ const UserRegister = () => {
           <form onSubmit={handleSubmit}>
             <div>
               <label>Name</label>
-              <input type="text" name="fullName" placeholder="Your full name" />
+              <input type="text" name="fullName" placeholder="Your full name" required />
             </div>
             <div>
               <label>Email</label>
-              <input type="email" name="email" placeholder="you@example.com" />
+              <input type="email" name="email" placeholder="you@example.com" required />
             </div>
             <div>
               <label>Password</label>
-              <input type="password" name="password" placeholder="Choose a password" />
+              <input type="password" name="password" placeholder="Choose a password" minLength={8} required />
             </div>
             <div className="actions">
               <button type="submit" className="primary">Register</button>
