@@ -18,6 +18,7 @@ food offerings by uploading short videos and managing their profiles.
 - Implement secure authentication and backend input validation.
 - Integrate cloud-based media storage for food videos.
 - Maintain a modular and maintainable application architecture.
+- Implement automated API testing.
 - Use Code0 AI-assisted development with independent verification.
 
 ---
@@ -32,7 +33,7 @@ food offerings by uploading short videos and managing their profiles.
 - Save favourite food reels.
 - Access saved food items.
 - Explore food partner profiles.
-- Secure session-based access using JWT cookies.
+- JWT-based authentication using HTTP-only cookies.
 - Logout functionality.
 
 ### Food Partner
@@ -55,6 +56,7 @@ food offerings by uploading short videos and managing their profiles.
 - Environment-based configuration.
 - Cloud-based media storage using ImageKit.
 - Authentication error handling.
+- Automated authentication API testing.
 
 ---
 
@@ -65,11 +67,13 @@ food offerings by uploading short videos and managing their profiles.
 | Frontend | React.js, Vite |
 | Routing | React Router |
 | Styling | CSS |
+| HTTP Client | Axios |
 | Backend | Node.js, Express.js |
 | Database | MongoDB, Mongoose |
 | Authentication | JWT, bcrypt |
 | Media Storage | ImageKit |
 | File Upload | Multer |
+| Testing | Jest, Supertest |
 | Version Control | Git, GitHub |
 | AI Development Tool | Code0 |
 
@@ -84,8 +88,9 @@ and backend applications.
 flowchart TD
     A[User / Food Partner] --> B[React Frontend]
     B -->|HTTP Requests| C[Express REST API]
-    C --> D[Authentication Middleware]
-    D --> E[Controllers and Business Logic]
+    C -->|Protected Routes| D[Authentication Middleware]
+    C -->|Public Routes| E[Controllers and Business Logic]
+    D --> E
     E --> F[(MongoDB Database)]
     E --> G[ImageKit Media Storage]
     G --> H[Food Video URLs]
@@ -99,11 +104,14 @@ flowchart TD
 
 1. The React frontend provides the user interface and handles navigation.
 2. The frontend communicates with the Express backend through REST APIs.
-3. Authentication middleware verifies JWT tokens and user roles.
+3. Authentication middleware verifies JWT tokens and user roles on
+   protected routes.
 4. Controllers process requests and implement application logic.
 5. MongoDB stores user accounts, food partner information and food data.
 6. ImageKit handles cloud-based media storage and delivery.
 7. The backend returns responses that are rendered by the frontend.
+8. Jest and Supertest verify authentication API behaviour independently
+   of the live database.
 
 ---
 
@@ -113,6 +121,16 @@ flowchart TD
 DishDrop/
 │
 ├── backend/
+│   ├── docs/
+│   │   └── screenshots/
+│   │       ├── createFood.png
+│   │       ├── foodFeed.png
+│   │       ├── foodPartner-profile.png
+│   │       ├── foodPartner-Register.png
+│   │       ├── foodSaved.png
+│   │       ├── userLogin.png
+│   │       └── userRegister.png
+│   │
 │   ├── src/
 │   │   ├── controllers/
 │   │   ├── db/
@@ -120,6 +138,9 @@ DishDrop/
 │   │   ├── models/
 │   │   ├── routes/
 │   │   └── app.js
+│   │
+│   ├── tests/
+│   │   └── auth.test.js
 │   │
 │   ├── .env.example
 │   ├── package.json
@@ -141,6 +162,23 @@ DishDrop/
 ├── LICENSE
 └── README.md
 ```
+
+### Directory Overview
+
+| Directory | Description |
+|-----------|-------------|
+| `backend/src/` | Backend application source code |
+| `backend/src/controllers/` | API controllers and business logic |
+| `backend/src/db/` | MongoDB database configuration |
+| `backend/src/middlewares/` | Authentication and authorization middleware |
+| `backend/src/models/` | Mongoose database models |
+| `backend/src/routes/` | REST API route definitions |
+| `backend/tests/` | Automated authentication tests using Jest and Supertest |
+| `backend/docs/screenshots/` | Application screenshots |
+| `frontend/` | React frontend application |
+| `docs/code0/` | Code0 activities and independent verification documentation |
+
+---
 
 ---
 
@@ -217,7 +255,7 @@ http://localhost:3000
 ```
 
 Ensure that the MongoDB connection is established successfully before
-starting the frontend.
+using the application.
 
 ### 5. Install Frontend Dependencies
 
@@ -258,7 +296,7 @@ the application.
 4. Interact with available food reels.
 5. Save favourite dishes.
 6. Explore food partner profiles.
-7. Log out securely.
+7. Log out.
 
 ### Food Partner Workflow
 
@@ -282,8 +320,33 @@ The backend organizes its functionality into separate API modules.
 | Food Partner | Food partner profiles and associated food listings |
 | Media Storage | Uploading and storing food video content |
 
+### Authentication Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/auth/user/register` | Register a regular user |
+| POST | `/api/auth/user/login` | Authenticate a regular user |
+| GET | `/api/auth/user/logout` | Log out a regular user |
+| POST | `/api/auth/food-partner/register` | Register a food partner |
+| POST | `/api/auth/food-partner/login` | Authenticate a food partner |
+| GET | `/api/auth/food-partner/logout` | Log out a food partner |
+| GET | `/api/auth/me` | Retrieve the currently authenticated account |
+
 Protected operations use authentication middleware to verify the
 requester's identity and role.
+
+### Authentication Response Handling
+
+| HTTP Status | Description |
+|-------------|-------------|
+| 200 | Successful login, logout or account retrieval |
+| 201 | Successful account registration |
+| 400 | Invalid input, invalid credentials or existing account |
+| 409 | Database duplicate-key conflict |
+| 500 | Unexpected server error |
+
+The account retrieval endpoint returns a null user when the
+authentication token is missing, invalid or expired.
 
 ---
 
@@ -295,10 +358,11 @@ improvements:
 ### Authentication
 
 - Password hashing using bcrypt.
-- JWT-based authentication with token expiration.
+- JWT-based authentication with 24-hour token expiration.
 - HTTP-only authentication cookies.
 - Secure cookie configuration for production environments.
-- JWT signature verification.
+- SameSite cookie configuration.
+- JWT signature verification using HS256.
 - Role-specific authorization for users and food partners.
 - Account existence verification for authenticated requests.
 - Password hashes excluded from authenticated account responses.
@@ -307,17 +371,18 @@ improvements:
 
 - Required field validation during authentication.
 - Email format validation.
-- Minimum password length for new registrations.
-- Password length checks compatible with bcrypt.
+- Minimum password length of eight characters for new registrations.
+- Maximum password size of 72 bytes for bcrypt compatibility.
 - Food partner phone number validation.
 - Duplicate account error handling.
 - Authentication error responses.
 
 ### Repository Security
 
-- Environment variables are excluded from Git tracking.
+- Environment files are excluded from current Git tracking.
 - Installed dependencies are excluded from Git tracking.
 - An example environment configuration is provided for local setup.
+- Sensitive configuration is managed using environment variables.
 
 These measures improve the application's authentication security.
 Additional production-level security improvements are identified in
@@ -327,8 +392,8 @@ the Known Limitations section.
 
 ## 🧪 Testing and Verification
 
-The application has been manually tested in a local development
-environment.
+The application has been manually and automatically tested in a
+local development environment.
 
 ### Functional Testing
 
@@ -346,29 +411,100 @@ environment.
 | Authentication controller syntax | No JavaScript syntax errors | Passed |
 | Authentication middleware syntax | No JavaScript syntax errors | Passed |
 
-### Additional Test Scenarios
+### Automated Testing
 
-The following scenarios require further verification:
+The backend includes automated authentication API tests implemented
+using Jest and Supertest.
 
-- Registration with missing required fields.
-- Registration with invalid email addresses.
-- Registration with weak passwords.
-- Duplicate account registration.
-- Login with incorrect credentials.
-- Access to protected routes without authentication.
-- Access using an incorrect user role.
-- Access using expired or invalid JWT tokens.
-- Invalid file types and oversized file uploads.
+The tests use the actual authentication routes and controllers in
+an isolated Express application.
+
+Database operations are mocked to ensure that tests do not modify
+existing MongoDB records or require actual database credentials.
+
+#### Running the Tests
+
+From the project root:
+
+```bash
+cd backend
+npm install
+npm test
+```
+
+The frontend, backend server and MongoDB connection are not required
+to be running for these isolated tests.
+
+#### Automated Test Results
+
+| Test Scenario | Status |
+|---------------|--------|
+| Registration with missing fields | Passed |
+| Registration with invalid email | Passed |
+| Registration with weak password | Passed |
+| Registration with oversized password | Passed |
+| Duplicate user registration | Passed |
+| Login with missing credentials | Passed |
+| Login for nonexistent user | Passed |
+| Food partner registration with missing details | Passed |
+| Food partner registration with invalid phone | Passed |
+| Account retrieval without JWT token | Passed |
+| Account retrieval with invalid JWT token | Passed |
+| Account retrieval with expired JWT token | Passed |
+
+#### Test Execution Summary
+
+| Metric | Result |
+|--------|--------|
+| Testing Frameworks | Jest and Supertest |
+| Total Test Suites | 1 |
+| Total Tests | 12 |
+| Passed | 12 |
+| Failed | 0 |
+| Pass Rate | 100% |
+| Recorded Execution Time | 3.439 seconds |
+
+#### Test Execution Output
+
+```text
+PASS tests/auth.test.js
+
+Test Suites: 1 passed, 1 total
+Tests:       12 passed, 12 total
+Snapshots:   0 total
+Time:        3.439 s
+Ran all test suites.
+```
+
+Test file: [auth.test.js](backend/tests/auth.test.js)
 
 ### Testing Approach
 
 Manual functional testing was performed by running the frontend and
 backend locally and interacting with the application.
 
-Backend syntax validation was also performed using Node.js.
+Backend syntax validation was performed using Node.js.
 
-A comprehensive automated unit and integration testing suite is
-currently a planned improvement.
+Automated API testing was performed using Jest and Supertest with
+mocked database operations, covering authentication input validation,
+duplicate account handling and JWT token validation.
+
+### Additional Test Scenarios
+
+The following scenarios require further verification:
+
+- Successful registration and login through automated tests.
+- Login with an incorrect password for an existing account.
+- Access to protected routes without authentication.
+- Access using an incorrect user role.
+- Protected-route access using expired or invalid JWT tokens.
+- Invalid file types and oversized file uploads.
+- Database integration testing.
+- Frontend end-to-end testing.
+
+The current automated tests focus on authentication validation and
+session handling. The 100% test pass rate represents the results of
+the existing 12 tests, not complete application test coverage.
 
 ---
 
@@ -385,7 +521,7 @@ The development approach involved:
 4. Evaluating the accuracy of AI-generated recommendations.
 5. Accepting, correcting or rejecting recommendations based on
    the actual implementation.
-6. Verifying implemented changes through manual testing.
+6. Verifying implemented changes through testing.
 
 ### Documented Code0 Activities
 
@@ -409,10 +545,20 @@ The review helped identify authentication validation, authorization,
 file upload restrictions and error handling as areas requiring
 additional attention.
 
+### AI-Assisted Development Limitations
+
+Further Code0 activities were temporarily blocked by the
+organization's Code0 usage allowance.
+
+Development and testing continued independently of Code0 during
+this period.
+
 Only activities actually performed using Code0 are included in
-this section.
+the documented Code0 activity list.
 
 ---
+
+
 
 ## 📈 Development Improvements
 
@@ -429,8 +575,9 @@ preparation to improve reliability, authentication and maintainability.
 | Session Management | Improved authentication cookie configuration |
 | CORS | Improved local development configuration |
 | Repository | Removed tracked environment and dependency files |
-| Documentation | Added Code0 review documentation |
-| Verification | Performed manual functional testing |
+| Documentation | Added Code0 review and technical documentation |
+| Automated Testing | Implemented Jest and Supertest authentication tests |
+| Verification | Manual functional testing and 12 successful automated API tests |
 
 The project retains its original Git history to maintain transparency
 regarding existing functionality and subsequent improvements.
@@ -440,28 +587,25 @@ regarding existing functionality and subsequent improvements.
 ## 📸 Application Screenshots
 
 ### User Login
-
-<!-- Add user login screenshot here -->
+![User Login](backend/docs/screenshots/userLogin.png)
 
 ### User Registration
+![User Registration](backend/docs/screenshots/userRegister.png)
 
-<!-- Add user registration screenshot here -->
+### Food Partner Registration
+![Food Partner Registration](backend/docs/screenshots/foodPartner-Register.png)
 
 ### Food Discovery Feed
-
-<!-- Add food reel feed screenshot here -->
+![Food Discovery Feed](backend/docs/screenshots/foodFeed.png)
 
 ### Saved Food Items
-
-<!-- Add saved food items screenshot here -->
+![Saved Food Items](backend/docs/screenshots/foodSaved.png)
 
 ### Food Partner Profile
-
-<!-- Add food partner profile screenshot here -->
+![Food Partner Profile](backend/docs/screenshots/foodPartner-profile.png)
 
 ### Food Video Upload
-
-<!-- Add food video upload screenshot here -->
+![Food Video Upload](backend/docs/screenshots/createFood.png)
 
 ---
 
@@ -473,7 +617,9 @@ prototype.
 The following areas require further improvement before a
 production-level deployment:
 
-- Comprehensive automated unit and integration testing.
+- Expand automated testing coverage beyond authentication to include
+  database integration, protected routes, food uploads and frontend
+  end-to-end testing.
 - Centralized application-wide error handling.
 - API rate limiting and security headers.
 - File upload size and MIME type restrictions.
@@ -499,8 +645,10 @@ the current implementation and future development opportunities.
 - Food partner analytics dashboard.
 - Personalized food recommendations.
 - Video optimization and pagination.
+- Expanded automated API testing.
 - Automated testing with CI/CD integration.
 - Production-ready deployment.
+- Application monitoring and logging.
 
 ---
 
@@ -515,6 +663,9 @@ Developing and improving DishDrop provided practical experience in:
 - Cloud-based video storage.
 - React component-based development.
 - Backend validation and error handling.
+- Automated API testing using Jest and Supertest.
+- Database mocking for isolated testing.
+- JWT validation and session management.
 - Git version control and repository management.
 - AI-assisted development with independent technical verification.
 
@@ -543,15 +694,12 @@ Refer to the [LICENSE](LICENSE) file for licensing information.
 - Express.js
 - MongoDB
 - ImageKit
+- Jest
+- Supertest
 - Code0
 - Open-source development community
 
 ---
 
 **DishDrop — Discover food, one reel at a time.**
-
-**Other Tools**
-- Axios
-- Git & GitHub
-- Vercel (deployment)
 
